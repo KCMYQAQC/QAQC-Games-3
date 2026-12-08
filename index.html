@@ -312,6 +312,7 @@
     //
     const QUESTIONS = [
       {
+        id: 1,
         image: 'question1.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -323,6 +324,7 @@
         explanation: 'This shows Drain relief chemical use used bottle without label'
       },
       {
+        id: 2,
         image: 'question2.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -334,6 +336,7 @@
         explanation: 'This shows unapproved chemical used as handwash, Only Clean and Soft AB from Ecolab is approved for handwashing use'
       },
       {
+        id: 3,
         image: 'question3.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -345,6 +348,7 @@
         explanation: 'This shows moldy interior lining of the Ice Machine, the affected part may pose a risk to the ice during handling and storage'
       },
       {
+        id: 4,
         image: 'question4.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -356,6 +360,7 @@
         explanation: 'Mold growth was observed inside the simple syrup bottle. The bottle must be cleaned daily and syrup replaced regularly to prevent slime and mold growth.'
       },
       {
+        id: 5,
         image: 'question5.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -367,6 +372,7 @@
         explanation: 'Cup sleeves must not be stored together with leakproof paper due to cross-contamination risk. Debris from the sleeves may contaminate the paper used to cover customer drinks.'
       },
       {
+        id: 6,
         image: 'question6.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -378,6 +384,7 @@
         explanation: 'Drain relief chemical observed stored with Evaporated milk'
       },
       {
+        id: 7,
         image: 'question7.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -389,6 +396,7 @@
         explanation: 'Sliced Cheese brand Arla burger sliced cheddar are unapproved product'
       },
       {
+        id: 8,
         image: 'question8.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -400,6 +408,7 @@
         explanation: 'Outside food was observed near the microwave. This may pose a risk to the Halal system, as outside food is not permitted in the preparation area.'
       },
       {
+        id: 9,
         image: 'question9.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -411,6 +420,7 @@
         explanation: 'An ice scoop was left inside the ice bin, resting on the ice. The ice bin is for ice only, and utensils must be stored away from the container after use so the handle does not touch the ice. This is a cross contamination issue (Section 1, Q3).'
       },
       {
+        id: 10,
         image: 'question10.jpg.png',
         question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
         choices: [
@@ -427,6 +437,8 @@
     let gameState = {
       playerName: '',
       storeCode: '',
+      playId: '',
+      saved: false,
       timePerQuestion: TIME_PER_QUESTION,
       currentQuestion: 0,
       score: 0,
@@ -437,6 +449,14 @@
       startTime: null,
       questionStartTime: null
     };
+
+    // Shuffle the question order (each question keeps its own photo, choices and correct answer)
+    function shuffleQuestions() {
+      for (let i = QUESTIONS.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = QUESTIONS[i]; QUESTIONS[i] = QUESTIONS[j]; QUESTIONS[j] = tmp;
+      }
+    }
 
     // ===== SETUP & START =====
     function startGame() {
@@ -462,6 +482,9 @@
       gameState.correctAnswers = 0;
       gameState.answers = [];
       gameState.startTime = Date.now();
+      gameState.playId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      gameState.saved = false;
+      shuffleQuestions();
 
       document.getElementById('totalQ').textContent = QUESTIONS.length;
       showScreen('gameScreen');
@@ -566,6 +589,7 @@
 
       // Record answer
       gameState.answers.push({
+        questionId: q.id,
         question: gameState.currentQuestion + 1,
         questionText: q.question,
         selectedAnswer: q.choices[idx],
@@ -600,6 +624,7 @@
       showFeedback('time', "\u23F0 Time's up! The correct answer is highlighted");
 
       gameState.answers.push({
+        questionId: q.id,
         question: gameState.currentQuestion + 1,
         questionText: q.question,
         selectedAnswer: 'TIME UP',
@@ -641,6 +666,7 @@
     // ===== RESULTS & GOOGLE SHEETS =====
     function emailResults() {
       console.log('emailResults called!');
+      if (gameState.saved) { setStatus('ok', '\u2705 Already saved to Google Sheets'); return; }
       setStatus('pending', 'Saving your results...');
       const totalTime = (Date.now() - gameState.startTime) / 1000;
       const avgTime = (totalTime / QUESTIONS.length).toFixed(1);
@@ -664,11 +690,21 @@
           score: gameState.score,
           correctAnswers: gameState.correctAnswers,
           totalQuestions: QUESTIONS.length,
-          avgTime: avgTime
+          avgTime: avgTime,
+          playId: gameState.playId,
+          answers: gameState.answers.map(a => ({
+            questionId: a.questionId,
+            position: a.question,
+            selectedAnswer: a.selectedAnswer,
+            isCorrect: a.isCorrect ? 1 : 0,
+            timeTaken: a.timeTaken,
+            points: a.pointsEarned
+          }))
         })
       })
       .then(() => {
         console.log('Fetch completed');
+        gameState.saved = true;
         setStatus('ok', '\u2705 Results saved to Google Sheets!');
       })
       .catch(err => {
