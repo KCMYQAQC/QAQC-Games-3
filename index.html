@@ -4,338 +4,271 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Guess the Finding Game</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%8D%3C/text%3E%3C/svg%3E">
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    :root {
+      --bg: #0b0b1f; --card: rgba(22, 22, 48, 0.78); --line: rgba(255, 255, 255, 0.09);
+      --cyan: #00d4ff; --purple: #7b2ff7; --green: #00c853; --orange: #ff6b35; --amber: #ffb300;
+      --muted: #a9acc6;
     }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
 
     body {
-      background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%);
-      color: #ffffff;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
+      background: var(--bg); color: #fff; min-height: 100vh; min-height: 100dvh;
+      display: flex; justify-content: center; align-items: flex-start; padding: 24px 16px;
+      position: relative; overflow-x: hidden;
     }
+
+    /* soft moving colour glows behind the card */
+    .bg-glow { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .bg-glow span { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .38; animation: drift 18s ease-in-out infinite alternate; }
+    .bg-glow span:nth-child(1) { width: 420px; height: 420px; background: var(--purple); top: -120px; left: -100px; }
+    .bg-glow span:nth-child(2) { width: 380px; height: 380px; background: var(--cyan); bottom: -140px; right: -80px; animation-delay: -6s; opacity: .28; }
+    .bg-glow span:nth-child(3) { width: 260px; height: 260px; background: #ff3d9a; top: 45%; left: 55%; animation-delay: -11s; opacity: .16; }
+    @keyframes drift { to { transform: translate(60px, 40px) scale(1.15); } }
 
     .container {
-      max-width: 900px;
-      width: 100%;
-      background: rgba(26, 26, 46, 0.95);
-      border-radius: 20px;
-      padding: 40px;
-      box-shadow: 0 8px 32px rgba(0, 212, 255, 0.2);
+      position: relative; z-index: 1; max-width: 820px; width: 100%; margin: auto;
+      background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--line); border-radius: 26px; padding: 34px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .45), 0 0 80px rgba(123, 47, 247, .12);
     }
 
-    h1 {
-      text-align: center;
-      font-size: 2.5em;
-      margin-bottom: 20px;
-      background: linear-gradient(135deg, #00d4ff, #7b2ff7);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+    /* header / brand */
+    .brand { text-align: center; margin-bottom: 22px; }
+    .logo {
+      width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 20px; display: grid; place-items: center; font-size: 32px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple)); box-shadow: 0 10px 30px rgba(0, 212, 255, .35);
+      animation: logoPulse 3s ease-in-out infinite;
     }
+    @keyframes logoPulse { 50% { transform: translateY(-4px) rotate(-4deg); box-shadow: 0 16px 38px rgba(123, 47, 247, .45); } }
+    h1 { font-size: clamp(1.9em, 6vw, 2.6em); line-height: 1.1; font-weight: 800; letter-spacing: -.5px; }
+    h1 span { background: linear-gradient(135deg, var(--cyan), var(--purple)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+    .tagline { color: var(--muted); margin-top: 6px; font-size: .98em; }
+    h2 { color: var(--cyan); margin-bottom: 12px; font-size: 1.6em; }
 
-    h2 {
-      color: #00d4ff;
-      margin-bottom: 20px;
-      font-size: 1.8em;
-    }
+    .screen { display: none; }
+    .screen.active { display: block; animation: screenIn .55s cubic-bezier(.2, .8, .2, 1) both; }
+    @keyframes screenIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-    .screen {
-      display: none;
-    }
-
-    .screen.active {
-      display: block;
-    }
-
-    /* Setup Screen */
-    .setup-section {
-      background: rgba(15, 15, 35, 0.6);
-      padding: 25px;
-      border-radius: 15px;
-      margin-bottom: 20px;
-    }
-
-    label {
-      display: block;
-      margin-bottom: 8px;
-      color: #00d4ff;
-      font-weight: 600;
-    }
-
-    input[type="text"], input[type="email"], input[type="number"] {
-      width: 100%;
-      padding: 12px;
-      border: 2px solid #00d4ff;
-      border-radius: 8px;
-      background: rgba(15, 15, 35, 0.8);
-      color: #ffffff;
-      font-size: 1em;
-      margin-bottom: 15px;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #7b2ff7;
-    }
-
-    .info-text {
-      color: #aaaaaa;
-      font-size: 0.9em;
-      margin-bottom: 15px;
-    }
-
-    /* Game Screen */
-    .game-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 30px;
-      padding: 20px;
-      background: rgba(15, 15, 35, 0.6);
-      border-radius: 15px;
-    }
-
-    .question-counter {
-      font-size: 1.2em;
-      color: #00d4ff;
-    }
-
-    .timer {
-      font-size: 1.5em;
-      font-weight: bold;
-      color: #ff6b35;
-    }
-
-    .score-display {
-      font-size: 1.2em;
-      color: #00c853;
-    }
-
-    .question-area {
-      text-align: center;
-      margin-bottom: 30px;
-    }
-
-    .image-container {
-      width: 300px;
-      height: 300px;
-      margin: 0 auto 20px;
-      background: rgba(15, 15, 35, 0.8);
-      border-radius: 15px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      overflow: hidden;
-      border: 3px solid #00d4ff;
-    }
-
-    .image-container img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-    }
-
-    .image-container .emoji {
-      font-size: 8em;
-    }
-
-    .question-text {
-      font-size: 1.3em;
-      margin-bottom: 20px;
-      color: #ffffff;
-    }
-
-    .choices {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 15px;
-      margin-bottom: 20px;
-    }
-
-    .choice-btn {
-      padding: 20px;
-      border: 2px solid #00d4ff;
-      border-radius: 10px;
-      background: rgba(15, 15, 35, 0.6);
-      color: #ffffff;
-      font-size: 1.1em;
-      cursor: pointer;
-      transition: all 0.3s;
-    }
-
-    .choice-btn:hover:not(:disabled) {
-      background: rgba(0, 212, 255, 0.2);
-      transform: translateY(-2px);
-    }
-
-    .choice-btn.correct {
-      background: rgba(0, 200, 83, 0.3);
-      border-color: #00c853;
-    }
-
-    .choice-btn.wrong {
-      background: rgba(255, 107, 53, 0.3);
-      border-color: #ff6b35;
-    }
-
-    .choice-btn:disabled {
-      cursor: not-allowed;
-    }
-
-    /* Result Screen */
-    .result-summary {
-      text-align: center;
-      padding: 40px;
-      background: rgba(15, 15, 35, 0.6);
-      border-radius: 15px;
-      margin-bottom: 30px;
-    }
-
-    .final-score {
-      font-size: 3em;
-      color: #00c853;
-      margin: 20px 0;
-    }
-
-    .result-details {
-      font-size: 1.2em;
-      color: #aaaaaa;
-      margin: 10px 0;
-    }
-
-    /* Buttons */
-    .btn {
-      padding: 15px 30px;
-      border: none;
-      border-radius: 10px;
-      font-size: 1.1em;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s;
-      margin: 10px;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #00d4ff, #0090b3);
-      color: #ffffff;
-    }
-
-    .btn-secondary {
-      background: linear-gradient(135deg, #7b2ff7, #5a1fb3);
-      color: #ffffff;
-    }
-
-    .btn-success {
-      background: linear-gradient(135deg, #00c853, #009624);
-      color: #ffffff;
-    }
-
-    .btn-email {
-      background: linear-gradient(135deg, #ff6b35, #c44d25);
-      color: #ffffff;
-    }
-
-    .btn:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-    }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .button-group {
-      text-align: center;
-      margin-top: 20px;
-    }
-
-    /* Instructions */
+    /* setup screen */
     .instructions {
-      background: rgba(123, 47, 247, 0.2);
-      padding: 20px;
-      border-radius: 10px;
-      margin-bottom: 20px;
-      border-left: 4px solid #7b2ff7;
+      background: linear-gradient(135deg, rgba(123, 47, 247, .18), rgba(0, 212, 255, .08));
+      padding: 20px 22px; border-radius: 18px; margin-bottom: 18px; border: 1px solid rgba(123, 47, 247, .35);
     }
+    .instructions h3 { color: #b794ff; margin-bottom: 12px; font-size: 1em; letter-spacing: 1px; text-transform: uppercase; }
+    .how { list-style: none; display: grid; gap: 10px; }
+    .how li { display: flex; gap: 12px; align-items: flex-start; color: #d9dbee; line-height: 1.4; }
+    .how .ico { flex: 0 0 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .07); font-size: 17px; }
+    .setup-section { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); padding: 20px 22px; border-radius: 18px; margin-bottom: 8px; }
+    label { display: block; margin-bottom: 8px; color: var(--cyan); font-weight: 600; }
+    input[type="text"] {
+      width: 100%; padding: 14px 16px; border: 2px solid rgba(0, 212, 255, .45); border-radius: 12px;
+      background: rgba(11, 11, 31, .7); color: #fff; font-size: 1.05em; transition: border-color .2s, box-shadow .2s;
+    }
+    input::placeholder { color: #6f7391; }
+    input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(0, 212, 255, .18); }
 
-    .instructions h3 {
-      color: #7b2ff7;
-      margin-bottom: 10px;
+    /* buttons */
+    .button-group { text-align: center; margin-top: 18px; }
+    .btn {
+      padding: 15px 30px; border: none; border-radius: 14px; font-size: 1.08em; font-weight: 700; color: #fff; cursor: pointer;
+      transition: transform .2s, box-shadow .25s; position: relative; overflow: hidden;
     }
+    .btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .28) 50%, transparent 70%); transform: translateX(-120%); }
+    .btn:hover::after { transform: translateX(120%); transition: transform .7s; }
+    .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0, 0, 0, .4); }
+    .btn:active { transform: translateY(0) scale(.98); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-primary { background: linear-gradient(135deg, #00d4ff, #0090b3); box-shadow: 0 8px 24px rgba(0, 212, 255, .3); }
+    .btn-secondary { background: linear-gradient(135deg, #7b2ff7, #5a1fb3); }
+    .btn-success { background: linear-gradient(135deg, #00c853, #009624); }
+    .btn-email { background: linear-gradient(135deg, #ff6b35, #c44d25); }
+    .btn-big { width: 100%; font-size: 1.2em; padding: 17px; }
 
-    .instructions ul {
-      margin-left: 20px;
-      color: #cccccc;
-    }
+    /* ---------- game screen ---------- */
+    .progress { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; margin-bottom: 16px; }
+    .progress-bar { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), var(--purple)); transition: width .6s cubic-bezier(.2, .9, .3, 1); box-shadow: 0 0 12px rgba(0, 212, 255, .6); }
 
-    .instructions li {
-      margin: 8px 0;
+    .game-header {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+      margin-bottom: 22px; padding: 14px 18px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); border-radius: 18px;
     }
+    .lbl { display: block; font-size: .7em; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 2px; font-weight: 600; }
+    .question-counter { color: var(--cyan); font-size: 1.25em; font-weight: 700; }
+    .score-display { text-align: right; color: #4cf08f; font-size: 1.25em; font-weight: 700; }
+    .score-display.bump b { display: inline-block; animation: bump .5s; }
+    @keyframes bump { 40% { transform: scale(1.3); color: #fff; } }
+
+    /* circular timer: turns amber, then red and pulses when time is running out */
+    .timer-wrap { --ring: var(--cyan); position: relative; width: 68px; height: 68px; }
+    .ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring circle { fill: none; stroke-width: 4; }
+    .ring-bg { stroke: rgba(255, 255, 255, .1); }
+    .ring-fg { stroke: var(--ring); stroke-linecap: round; stroke-dasharray: 125.66; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear, stroke .3s; filter: drop-shadow(0 0 4px var(--ring)); }
+    .timer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3em; font-variant-numeric: tabular-nums; color: var(--ring); }
+    .timer small { font-size: .5em; margin-left: 1px; opacity: .8; }
+    .timer-wrap.warn { --ring: var(--amber); }
+    .timer-wrap.danger { --ring: #ff4d4d; animation: tick .5s ease-in-out infinite alternate; }
+    @keyframes tick { to { transform: scale(1.1); } }
+
+    .question-area { text-align: center; margin-bottom: 20px; }
+    .image-frame { margin: 0 auto 14px; width: min(100%, 380px); }
+    .image-container {
+      width: 100%; aspect-ratio: 1 / 1; max-height: min(380px, 46vh); background: rgba(8, 8, 24, .85); border-radius: 20px;
+      display: flex; justify-content: center; align-items: center; overflow: hidden; border: 2px solid rgba(0, 212, 255, .55);
+      box-shadow: 0 0 0 6px rgba(0, 212, 255, .07), 0 14px 40px rgba(0, 0, 0, .5); transition: transform .25s, box-shadow .25s;
+    }
+    .image-container.zoomable { cursor: zoom-in; }
+    .image-container.zoomable:hover { transform: scale(1.015); box-shadow: 0 0 0 6px rgba(0, 212, 255, .14), 0 18px 46px rgba(0, 0, 0, .55); }
+    .image-container img { max-width: 100%; max-height: 100%; object-fit: contain; animation: imgIn .5s ease both; }
+    @keyframes imgIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+    .image-container .emoji { font-size: 6em; }
+    .zoom-hint { margin-top: 8px; font-size: .8em; color: var(--muted); }
+    .question-text { font-size: 1.2em; font-weight: 600; line-height: 1.4; max-width: 620px; margin: 0 auto; }
+
+    .choices { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 6px; }
+    .choice-btn {
+      display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 2px solid rgba(0, 212, 255, .3); border-radius: 16px;
+      background: rgba(255, 255, 255, .04); color: #fff; font-size: 1em; line-height: 1.4; text-align: left; cursor: pointer;
+      transition: transform .2s, border-color .2s, background .2s, opacity .3s; animation: choiceIn .45s ease both;
+    }
+    .choice-btn:nth-child(2) { animation-delay: .07s; } .choice-btn:nth-child(3) { animation-delay: .14s; } .choice-btn:nth-child(4) { animation-delay: .21s; }
+    @keyframes choiceIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .choice-btn .letter { flex: 0 0 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: rgba(0, 212, 255, .14); color: var(--cyan); transition: background .2s, color .2s; }
+    .choice-btn .txt { flex: 1; }
+    .choice-btn:hover:not(:disabled) { border-color: var(--cyan); background: rgba(0, 212, 255, .1); transform: translateX(5px); }
+    .choice-btn:hover:not(:disabled) .letter { background: var(--cyan); color: #06182a; }
+    .choice-btn:active:not(:disabled) { transform: scale(.99); }
+    .choice-btn:disabled { cursor: default; }
+    .choice-btn:disabled:not(.correct):not(.wrong) { opacity: .4; }
+    .choice-btn.correct { background: rgba(0, 200, 83, .16); border-color: #00e676; animation: correctPop .5s ease both; }
+    .choice-btn.correct .letter { background: #00e676; color: #052e16; }
+    .choice-btn.correct::after { content: '✓'; font-size: 1.5em; font-weight: 900; color: #00e676; }
+    .choice-btn.wrong { background: rgba(255, 107, 53, .15); border-color: var(--orange); animation: wrongShake .45s ease both; }
+    .choice-btn.wrong .letter { background: var(--orange); color: #fff; }
+    .choice-btn.wrong::after { content: '✗'; font-size: 1.4em; font-weight: 900; color: #ff8a65; }
+    @keyframes correctPop { 0% { transform: scale(.97); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+    @keyframes wrongShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+    .feedback { min-height: 50px; margin-top: 14px; padding: 12px 16px; border-radius: 14px; text-align: center; font-weight: 700; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
+    .feedback.show { opacity: 1; transform: none; }
+    .feedback.ok { background: rgba(0, 200, 83, .16); color: #69f0ae; border: 1px solid rgba(0, 230, 118, .4); }
+    .feedback.bad { background: rgba(255, 107, 53, .15); color: #ffab91; border: 1px solid rgba(255, 107, 53, .45); }
+    .feedback.time { background: rgba(255, 179, 0, .14); color: #ffd54f; border: 1px solid rgba(255, 179, 0, .4); }
+
+    /* ---------- result screen ---------- */
+    .result-summary { text-align: center; padding: 30px 20px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); border-radius: 22px; margin-bottom: 8px; }
+    .trophy { font-size: 72px; line-height: 1; margin-bottom: 6px; animation: trophy 2.6s ease-in-out infinite; filter: drop-shadow(0 8px 20px rgba(255, 179, 0, .4)); }
+    @keyframes trophy { 50% { transform: translateY(-8px) rotate(3deg); } }
+    .rank { font-size: 1.5em; font-weight: 800; margin: 2px 0 6px; background: linear-gradient(90deg, #ffd54f, #ff9800); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+    .final-score { font-size: 3.4em; font-weight: 800; line-height: 1.1; color: #4cf08f; margin: 10px 0 18px; font-variant-numeric: tabular-nums; }
+    .final-score small { font-size: .3em; font-weight: 600; color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stat { background: rgba(0, 0, 0, .25); border: 1px solid var(--line); border-radius: 16px; padding: 14px 8px; min-width: 0; }
+    .stat b { display: block; font-size: 1.35em; overflow-wrap: anywhere; }
+    .stat > span { display: block; font-size: .72em; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-top: 2px; }
+    .status { margin-top: 16px; min-height: 22px; font-weight: 600; font-size: .95em; }
+    .status.ok { color: #69f0ae; } .status.bad { color: #ffab91; } .status.pending { color: var(--muted); }
+
+    /* photo zoom + confetti (these sit outside .container so they can cover the whole screen) */
+    .lightbox { position: fixed; inset: 0; z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(5, 5, 18, .92); backdrop-filter: blur(6px); cursor: zoom-out; padding: 16px; }
+    .lightbox.open { display: flex; animation: fade .25s ease; }
+    .lightbox img { max-width: 94vw; max-height: 80vh; border-radius: 14px; box-shadow: 0 20px 70px rgba(0, 0, 0, .7); }
+    .lightbox span { color: var(--muted); font-size: .9em; }
+    @keyframes fade { from { opacity: 0; } }
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 90; }
+
+    /* ---------- phones ---------- */
+    @media (max-width: 600px) {
+      body { padding: 12px 10px; }
+      .container { padding: 20px 16px; border-radius: 20px; }
+      .game-header { padding: 10px 12px; }
+      .question-counter, .score-display { font-size: 1.05em; }
+      .timer-wrap { width: 58px; height: 58px; }
+      .timer { font-size: 1.1em; }
+      .question-text { font-size: 1.08em; }
+      .choice-btn { padding: 12px 13px; font-size: .96em; gap: 11px; }
+      .choice-btn .letter { flex-basis: 32px; height: 32px; }
+      .final-score { font-size: 2.8em; }
+      .stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+      .stat b { font-size: 1.05em; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
+  <div class="bg-glow" aria-hidden="true"><span></span><span></span><span></span></div>
+
   <div class="container">
-    <h1>🔍 Guess the Finding</h1>
+    <header class="brand">
+      <div class="logo">🔍</div>
+      <h1>Guess the <span>Finding</span></h1>
+      <p class="tagline">STAR Audit · spot it, name it, score it</p>
+    </header>
 
     <!-- Setup Screen -->
     <div id="setupScreen" class="screen active">
       <div class="instructions">
         <h3>How to Play</h3>
-        <ul>
-          <li>You'll be shown images or clues about various findings</li>
-          <li>Select the correct answer from multiple choices</li>
-          <li>Each question has a time limit - answer quickly for bonus points!</li>
-          <li>Your score will be saved to Google Sheets</li>
+        <ul class="how">
+          <li><span class="ico">🖼️</span><span>You'll be shown images or clues about various findings</span></li>
+          <li><span class="ico">🎯</span><span>Select the correct answer from multiple choices</span></li>
+          <li><span class="ico">⚡</span><span>Each question has a time limit (<b id="howTime">30</b> seconds) - answer quickly for bonus points!</span></li>
+          <li><span class="ico">📊</span><span>Your score will be saved to Google Sheets</span></li>
         </ul>
       </div>
 
       <div class="setup-section">
-        <h2>Player Information</h2>
-        <label for="playerName">Your Name:</label>
-        <input type="text" id="playerName" placeholder="Enter your full name" required>
+        <label for="playerName">Your Name</label>
+        <input type="text" id="playerName" placeholder="Enter your full name" autocomplete="name" required>
       </div>
 
       <div class="button-group">
-        <button class="btn btn-primary" onclick="startGame()">Start Game</button>
+        <button class="btn btn-primary btn-big" onclick="startGame()">Start Game →</button>
       </div>
     </div>
 
     <!-- Game Screen -->
     <div id="gameScreen" class="screen">
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
       <div class="game-header">
-        <div class="question-counter">Question <span id="currentQ">1</span> / <span id="totalQ">10</span></div>
-        <div class="timer">⏱️ <span id="timer">15</span>s</div>
-        <div class="score-display">Score: <span id="currentScore">0</span></div>
+        <div class="question-counter"><span class="lbl">Question</span><b><span id="currentQ">1</span> / <span id="totalQ">10</span></b></div>
+        <div class="timer-wrap" id="timerWrap">
+          <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="20"/><circle class="ring-fg" id="ringFg" cx="24" cy="24" r="20"/></svg>
+          <div class="timer"><span id="timer">30</span><small>s</small></div>
+        </div>
+        <div class="score-display"><span class="lbl">Score</span><b><span id="currentScore">0</span></b></div>
       </div>
 
       <div class="question-area">
-        <div class="image-container" id="imageContainer">
-          <div class="emoji">🔍</div>
+        <div class="image-frame">
+          <div class="image-container" id="imageContainer">
+            <div class="emoji">🔍</div>
+          </div>
+          <div class="zoom-hint">🔍 Tap the photo to zoom in</div>
         </div>
         <div class="question-text" id="questionText">What is this finding?</div>
       </div>
 
       <div class="choices" id="choicesContainer"></div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
     </div>
 
     <!-- Result Screen -->
     <div id="resultScreen" class="screen">
       <div class="result-summary">
+        <div class="trophy" id="trophy">🏆</div>
         <h2>Game Complete!</h2>
-        <div class="final-score"><span id="finalScore">0</span> points</div>
-        <div class="result-details">Correct Answers: <span id="correctCount">0</span> / <span id="totalQuestions">10</span></div>
-        <div class="result-details">Average Time: <span id="avgTime">0</span>s per question</div>
-        <div class="result-details">Player: <span id="playerNameResult">-</span></div>
+        <div class="rank" id="rankTitle"></div>
+        <div class="final-score"><span id="finalScore">0</span><small> points</small></div>
+        <div class="stats">
+          <div class="stat"><b><span id="correctCount">0</span> / <span id="totalQuestions">10</span></b><span>Correct</span></div>
+          <div class="stat"><b><span id="avgTime">0</span>s</b><span>Avg time</span></div>
+          <div class="stat"><b id="playerNameResult">-</b><span>Player</span></div>
+        </div>
+        <div class="status" id="saveStatus" aria-live="polite"></div>
       </div>
 
       <div class="button-group">
@@ -344,11 +277,14 @@
     </div>
   </div>
 
+  <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="Question image"><span>Tap anywhere to close</span></div>
+  <canvas id="confetti"></canvas>
+
   <script>
     // ===== GAME CONFIGURATION =====
     // Google Sheets endpoint (Apps Script Web App URL)
     const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbySejmUy5EWUTzTCXsLLQNvTn8rp5sQVhmwwVNXdE5pzRY-d7eR4BhgOqJl4fhqo5qItg/exec';
-    const TIME_PER_QUESTION = 15; // seconds per question
+    const TIME_PER_QUESTION = 30; // seconds per question
 
     // Edit these questions to customize your game
     //
@@ -366,71 +302,111 @@
     const QUESTIONS = [
       {
         image: 'question1.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['Aren', 'Simple syrup', 'Chemical without label', 'dirty bottle'],
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'All product is not directly placed on the floor. At least 20cm from floor and 15cm from wall. Only plastic pallet is allowed to be used.',
+          'Raw material and in used product stored correctly according to the storage instruction. Ensure all product label with shelf life.',
+          'Chemicals in proper storage, correct dilution and are from approved supplier. All chemical bottle must be labeled.'
+        ],
         correct: 2,
         explanation: 'This shows Drain relief chemical use used bottle without label'
       },
       {
         image: 'question2.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['cute bottle', 'place in cabinet', 'unapprove chemical', 'pink'],
-        correct: 2,
-        explanation: 'This shows unapprove chemical used as handwash, Only Clean and Soft AB from Ecolab is approved for handwashing use'
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'Cleaning tools should be stored correctly, such as hanging them in designated areas or placing mops inside clean buckets when not in use',
+          'Chemicals in proper storage, correct dilution and are from approved supplier. All chemical bottle must be labeled.',
+          'Hand washing area in bar is complete with hand soap and tissue. Source of clean water is available.'
+        ],
+        correct: 1,
+        explanation: 'This shows unapproved chemical used as handwash, Only Clean and Soft AB from Ecolab is approved for handwashing use'
       },
       {
         image: 'question3.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['Ice Machine', 'Dirty machine', 'Moldy interior of Ice Machine', 'drip of water'],
-        correct: 2,
-        explanation: 'This shows moldy interior lining of the Ice Machine, the affected part may pose a risk  to the ice during handling and storage '
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'Machine, equipment, are in clean condition and no potential to cause contamination. (Cleanliness)',
+          'Product is within expiry date / not spoiled or mouldy',
+          'All Products are covered when not in use.'
+        ],
+        correct: 1,
+        explanation: 'This shows moldy interior lining of the Ice Machine, the affected part may pose a risk to the ice during handling and storage'
       },
       {
         image: 'question4.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['glass bottle', 'simple syrup bottle with mold', 'no shelf life', 'tapes residue on bottle'],
-        correct: 1,
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'Product is within expiry date / not spoiled or mouldy',
+          'Smallwares are in good condition and no potential to cause contamination. (Cleanliness)',
+          'Raw material and in used product stored correctly according to the storage instruction. Ensure all product label with shelf life.'
+        ],
+        correct: 0,
         explanation: 'Mold growth was observed inside the simple syrup bottle. The bottle must be cleaned daily and syrup replaced regularly to prevent slime and mold growth.'
       },
       {
         image: 'question5.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['cup sleeve', 'Hello Kitty', 'Leakproof paper', 'cup sleeve with leakproof paper'],
-        correct: 3,
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'All Products are covered when not in use.',
+          'Cross contamination issue is not observed.',
+          'Only approved takeaway packaging material is used, not be used as storage and covered.'
+        ],
+        correct: 1,
         explanation: 'Cup sleeves must not be stored together with leakproof paper due to cross-contamination risk. Debris from the sleeves may contaminate the paper used to cover customer drinks.'
       },
       {
         image: 'question6.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['flies in Passion Fruit Syrup', 'Yellow syrup', 'Dirty glass bottle', 'Passion Fruit residue'],
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'Chemicals in proper storage, correct dilution and are from approved supplier. All chemical bottle must be labeled.',
+          'Raw material and in used product stored correctly according to the storage instruction. Ensure all product label with shelf life.',
+          'FIFO / FEFO is follow for all products.'
+        ],
         correct: 0,
-        explanation: 'flies observed in Passion Fruit Syrup, this falls under cross contamintaion issue'
+        explanation: 'Drain relief chemical observed stored with Evaporated milk'
       },
       {
         image: 'question7.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['Evaporated milk', 'Drain relief chemical', 'Chemical store with food product', 'milk'],
-        correct: 2,
-        explanation: 'Drain relief chemical observed store with Evaporated milk'
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'Raw material and in used product stored correctly according to the storage instruction. Ensure all product label with shelf life.',
+          'Products must be from approved sources. Outside / non-halal food is not kept in store',
+          'All Products are covered when not in use.'
+        ],
+        correct: 1,
+        explanation: 'Sliced Cheese brand Arla burger sliced cheddar are unapproved product'
       },
       {
         image: 'question8.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['staff drinks', 'Microwave', 'outside food at microwave', 'red towel on microwave'],
-        correct: 2,
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'Products must be from approved sources. Outside / non-halal food is not kept in store',
+          'Staff personal belongings kept at designated area.',
+          'Machine, equipment, are in clean condition and no potential to cause contamination. (Cleanliness)'
+        ],
+        correct: 0,
         explanation: 'Outside food was observed near the microwave. This may pose a risk to the Halal system, as outside food is not permitted in the preparation area.'
       },
       {
         image: 'question9.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['Sliced Cheese', 'Unapprove Sliced Cheese', 'Burger', 'Cheese'],
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'Machine, equipment, are in clean condition and no potential to cause contamination. (Cleanliness)',
+          'Cross contamination issue is not observed.',
+          'All Products are covered when not in use.'
+        ],
         correct: 1,
-        explanation: 'Sliced Cheese brand Arla burger sliced cheddar are unapprove product '
+        explanation: 'An ice scoop was left inside the ice bin, resting on the ice. The ice bin is for ice only, and utensils must be stored away from the container after use so the handle does not touch the ice. This is a cross contamination issue (Section 1, Q3).'
       },
       {
         image: 'question10.jpg.png',
-        question: 'What type of finding is this?',
-        choices: ['jug hole', 'thread', 'Jug lid hole with fiber', 'dirty jug'],
+        question: 'According to the STAR Audit Handbook, which category does this finding fall under?',
+        choices: [
+          'Smallwares are in good condition and no potential to cause contamination. (Cleanliness)',
+          'No left over is found.',
+          'Cross contamination issue is not observed.'
+        ],
         correct: 2,
         explanation: 'Image shows the jug lid hole stuck with fiber which risk on the cross contamination.'
       }
@@ -479,12 +455,15 @@
 
       document.getElementById('currentQ').textContent = gameState.currentQuestion + 1;
       document.getElementById('currentScore').textContent = gameState.score;
+      document.getElementById('progressBar').style.width = (gameState.currentQuestion / QUESTIONS.length * 100) + '%';
+      hideFeedback();
 
       // Load image
       const imgContainer = document.getElementById('imageContainer');
+      imgContainer.classList.remove('zoomable');
       if (q.image.startsWith('http') || q.image.includes('/') || q.image.includes('.')) {
         const img = new Image();
-        img.onload = function() { imgContainer.innerHTML = '<img src="' + q.image + '" alt="Question image">'; };
+        img.onload = function() { imgContainer.innerHTML = '<img src="' + q.image + '" alt="Question image">'; imgContainer.classList.add('zoomable'); };
         img.onerror = function() { imgContainer.innerHTML = '<div style="color:#ff6b35;padding:20px;text-align:center;font-size:1.2em;">Image not found<br><small>' + q.image + '</small></div>'; };
         img.src = q.image;
       } else {
@@ -500,7 +479,13 @@
       q.choices.forEach((choice, idx) => {
         const btn = document.createElement('button');
         btn.className = 'choice-btn';
-        btn.textContent = choice;
+        const letter = document.createElement('span');
+        letter.className = 'letter';
+        letter.textContent = 'ABCD'[idx];
+        const txt = document.createElement('span');
+        txt.className = 'txt';
+        txt.textContent = choice;
+        btn.append(letter, txt);
         btn.onclick = () => selectAnswer(idx);
         choicesContainer.appendChild(btn);
       });
@@ -512,10 +497,12 @@
     function startTimer() {
       gameState.timeLeft = gameState.timePerQuestion;
       document.getElementById('timer').textContent = gameState.timeLeft;
+      resetRing();
 
       gameState.timer = setInterval(() => {
         gameState.timeLeft--;
         document.getElementById('timer').textContent = gameState.timeLeft;
+        updateTimerUI();
 
         if (gameState.timeLeft <= 0) {
           clearInterval(gameState.timer);
@@ -547,6 +534,14 @@
         gameState.correctAnswers++;
         pointsEarned = 100 + Math.max(0, Math.floor((gameState.timePerQuestion - timeTaken) * 5));
         gameState.score += pointsEarned;
+      }
+
+      if (isCorrect) {
+        document.getElementById('currentScore').textContent = gameState.score;
+        bumpScore();
+        showFeedback('ok', '\u2705 Correct!  +' + pointsEarned + ' points');
+      } else {
+        showFeedback('bad', '\u274C Not quite - the correct answer is highlighted');
       }
 
       // Record answer
@@ -582,6 +577,8 @@
         }
       });
 
+      showFeedback('time', "\u23F0 Time's up! The correct answer is highlighted");
+
       gameState.answers.push({
         question: gameState.currentQuestion + 1,
         questionText: q.question,
@@ -614,6 +611,7 @@
       document.getElementById('playerNameResult').textContent = gameState.playerName;
 
       showScreen('resultScreen');
+      finishUI();
 
       // Auto-send results to coordinator via Formsubmit
       emailResults();
@@ -622,6 +620,7 @@
     // ===== RESULTS & GOOGLE SHEETS =====
     function emailResults() {
       console.log('emailResults called!');
+      setStatus('pending', 'Saving your results...');
       const totalTime = (Date.now() - gameState.startTime) / 1000;
       const avgTime = (totalTime / QUESTIONS.length).toFixed(1);
 
@@ -648,13 +647,112 @@
       })
       .then(() => {
         console.log('Fetch completed');
-        alert('Results saved to Google Sheets!');
+        setStatus('ok', '\u2705 Results saved to Google Sheets!');
       })
       .catch(err => {
         console.error('Error:', err);
-        alert('Failed to save results. Please try again.');
+        setStatus('bad', '\u26A0\uFE0F Failed to save results. Please try again.');
       });
     }
+
+    // ===== LOOK & FEEL HELPERS =====
+    const RING_LEN = 125.66; // circumference of the timer ring (2 * PI * 20)
+
+    function resetRing() {
+      const ring = document.getElementById('ringFg');
+      ring.style.transition = 'none';
+      ring.style.strokeDashoffset = 0;
+      void ring.getBoundingClientRect();
+      ring.style.transition = '';
+      document.getElementById('timerWrap').classList.remove('warn', 'danger');
+    }
+
+    function updateTimerUI() {
+      const t = gameState.timeLeft, total = gameState.timePerQuestion;
+      document.getElementById('ringFg').style.strokeDashoffset = RING_LEN * (1 - Math.max(0, t) / total);
+      const wrap = document.getElementById('timerWrap');
+      wrap.classList.toggle('danger', t <= total / 6);
+      wrap.classList.toggle('warn', t <= total / 3 && t > total / 6);
+    }
+
+    function showFeedback(kind, text) {
+      const f = document.getElementById('feedback');
+      f.className = 'feedback ' + kind;
+      f.textContent = text;
+      void f.offsetWidth;
+      f.classList.add('show');
+    }
+
+    function hideFeedback() { document.getElementById('feedback').className = 'feedback'; }
+
+    function bumpScore() {
+      const s = document.querySelector('.score-display');
+      s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump');
+    }
+
+    function setStatus(kind, text) {
+      const s = document.getElementById('saveStatus');
+      s.className = 'status ' + kind;
+      s.textContent = text;
+    }
+
+    function openLightbox(src) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+    function rankFor(correct, total) {
+      const p = correct / total;
+      if (p >= 0.9) return { icon: '🏆', title: 'STAR Auditor' };
+      if (p >= 0.7) return { icon: '🥇', title: 'Sharp Eye' };
+      if (p >= 0.5) return { icon: '👍', title: 'Good Effort' };
+      return { icon: '🌱', title: 'Keep Practising' };
+    }
+
+    function countUp(el, to) {
+      const t0 = performance.now(), dur = 1100;
+      (function step(t) {
+        const k = Math.min(1, (t - t0) / dur);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(step);
+      })(t0);
+    }
+
+    function confetti(n) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const cv = document.getElementById('confetti'), ctx = cv.getContext('2d');
+      cv.width = innerWidth; cv.height = innerHeight;
+      const colors = ['#00d4ff', '#7b2ff7', '#00e676', '#ffb300', '#ff6b35', '#ffffff'];
+      const ps = Array.from({ length: n }, () => ({
+        x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .3, vx: (Math.random() - .5) * 16, vy: -Math.random() * 14 - 4,
+        w: 6 + Math.random() * 7, h: 4 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - .5) * .4, c: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      const t0 = performance.now();
+      (function frame(t) {
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        ps.forEach(p => {
+          p.vy += .35; p.vx *= .992; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+        });
+        if (t - t0 < 3800) requestAnimationFrame(frame); else ctx.clearRect(0, 0, cv.width, cv.height);
+      })(t0);
+    }
+
+    function finishUI() {
+      const rk = rankFor(gameState.correctAnswers, QUESTIONS.length);
+      document.getElementById('trophy').textContent = rk.icon;
+      document.getElementById('rankTitle').textContent = rk.title;
+      countUp(document.getElementById('finalScore'), gameState.score);
+      if (gameState.correctAnswers / QUESTIONS.length >= 0.5) confetti(gameState.correctAnswers / QUESTIONS.length >= 0.9 ? 220 : 110);
+    }
+
+    // one-time page setup
+    document.getElementById('howTime').textContent = TIME_PER_QUESTION;
+    document.getElementById('imageContainer').addEventListener('click', e => { const img = e.target.closest('img'); if (img) openLightbox(img.src); });
+    document.getElementById('lightbox').addEventListener('click', closeLightbox);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+    document.getElementById('playerName').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
 
     // ===== NAVIGATION =====
     function showScreen(screenId) {
