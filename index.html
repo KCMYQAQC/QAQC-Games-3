@@ -61,6 +61,7 @@
     .how li { display: flex; gap: 12px; align-items: flex-start; color: #d9dbee; line-height: 1.4; }
     .how .ico { flex: 0 0 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .07); font-size: 17px; }
     .setup-section { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); padding: 20px 22px; border-radius: 18px; margin-bottom: 8px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     label { display: block; margin-bottom: 8px; color: var(--cyan); font-weight: 600; }
     input[type="text"] {
       width: 100%; padding: 14px 16px; border: 2px solid rgba(0, 212, 255, .45); border-radius: 12px;
@@ -164,7 +165,7 @@
     .rank { font-size: 1.5em; font-weight: 800; margin: 2px 0 6px; background: linear-gradient(90deg, #ffd54f, #ff9800); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
     .final-score { font-size: 3.4em; font-weight: 800; line-height: 1.1; color: #4cf08f; margin: 10px 0 18px; font-variant-numeric: tabular-nums; }
     .final-score small { font-size: .3em; font-weight: 600; color: var(--muted); }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
     .stat { background: rgba(0, 0, 0, .25); border: 1px solid var(--line); border-radius: 16px; padding: 14px 8px; min-width: 0; }
     .stat b { display: block; font-size: 1.35em; overflow-wrap: anywhere; }
     .stat > span { display: block; font-size: .72em; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-top: 2px; }
@@ -191,7 +192,8 @@
       .choice-btn { padding: 12px 13px; font-size: .96em; gap: 11px; }
       .choice-btn .letter { flex-basis: 32px; height: 32px; }
       .final-score { font-size: 2.8em; }
-      .stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+      .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .fields { grid-template-columns: 1fr; }
       .stat b { font-size: 1.05em; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
@@ -220,8 +222,16 @@
       </div>
 
       <div class="setup-section">
-        <label for="playerName">Your Name</label>
-        <input type="text" id="playerName" placeholder="Enter your full name" autocomplete="name" required>
+        <div class="fields">
+          <div>
+            <label for="playerName">Your Name</label>
+            <input type="text" id="playerName" placeholder="Enter your full name" autocomplete="name" required>
+          </div>
+          <div>
+            <label for="storeCode">Store Code</label>
+            <input type="text" id="storeCode" placeholder="Enter your store code" maxlength="20" autocomplete="off" autocapitalize="characters" required>
+          </div>
+        </div>
       </div>
 
       <div class="button-group">
@@ -267,6 +277,7 @@
           <div class="stat"><b><span id="correctCount">0</span> / <span id="totalQuestions">10</span></b><span>Correct</span></div>
           <div class="stat"><b><span id="avgTime">0</span>s</b><span>Avg time</span></div>
           <div class="stat"><b id="playerNameResult">-</b><span>Player</span></div>
+          <div class="stat"><b id="storeCodeResult">-</b><span>Store</span></div>
         </div>
         <div class="status" id="saveStatus" aria-live="polite"></div>
       </div>
@@ -415,6 +426,7 @@
     // ===== GAME STATE =====
     let gameState = {
       playerName: '',
+      storeCode: '',
       timePerQuestion: TIME_PER_QUESTION,
       currentQuestion: 0,
       score: 0,
@@ -429,13 +441,21 @@
     // ===== SETUP & START =====
     function startGame() {
       const name = document.getElementById('playerName').value.trim();
+      const storeCode = document.getElementById('storeCode').value.trim();
 
       if (!name) {
         alert('Please enter your name');
+        document.getElementById('playerName').focus();
+        return;
+      }
+      if (!storeCode) {
+        alert('Please enter your store code');
+        document.getElementById('storeCode').focus();
         return;
       }
 
       gameState.playerName = name;
+      gameState.storeCode = storeCode;
       gameState.timePerQuestion = TIME_PER_QUESTION;
       gameState.currentQuestion = 0;
       gameState.score = 0;
@@ -609,6 +629,7 @@
       document.getElementById('totalQuestions').textContent = QUESTIONS.length;
       document.getElementById('avgTime').textContent = avgTime.toFixed(1);
       document.getElementById('playerNameResult').textContent = gameState.playerName;
+      document.getElementById('storeCodeResult').textContent = gameState.storeCode;
 
       showScreen('resultScreen');
       finishUI();
@@ -638,6 +659,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           playerName: gameState.playerName,
+          storeCode: gameState.storeCode,
           date: new Date().toLocaleString(),
           score: gameState.score,
           correctAnswers: gameState.correctAnswers,
@@ -752,7 +774,8 @@
     document.getElementById('imageContainer').addEventListener('click', e => { const img = e.target.closest('img'); if (img) openLightbox(img.src); });
     document.getElementById('lightbox').addEventListener('click', closeLightbox);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
-    document.getElementById('playerName').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
+    document.getElementById('playerName').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('storeCode').focus(); });
+    document.getElementById('storeCode').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
 
     // ===== NAVIGATION =====
     function showScreen(screenId) {
